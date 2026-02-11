@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{SITE_NAME}} - NoteFlow</title>
+    <link rel="stylesheet" href="themes/{{DEFAULT_THEME}}.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color, #333);
+            background: var(--bg-color, #fff);
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        body.dark {
+            --text-color: #e0e0e0;
+            --bg-color: #1a1a2e;
+            --card-bg: #16213e;
+            --border-color: #0f3460;
+            --link-color: #64b5f6;
+            --tag-bg: #0f3460;
+            --tag-color: #90caf9;
+            --search-bg: #16213e;
+            --search-border: #0f3460;
+            --muted: #8899aa;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border-color, #eee);
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            color: var(--text-color, #333);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: 2px solid var(--border-color, #ddd);
+            border-radius: 8px;
+            padding: 0.4rem 0.8rem;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: var(--text-color, #333);
+            transition: all 0.2s;
+        }
+
+        .theme-toggle:hover {
+            background: var(--border-color, #eee);
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 0.6rem 1rem;
+            border: 2px solid var(--search-border, #ddd);
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 1.5rem;
+            background: var(--search-bg, #fff);
+            color: var(--text-color, #333);
+            transition: border-color 0.2s;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: var(--link-color, #4a90d9);
+        }
+
+        .content-section {
+            margin-bottom: 2rem;
+        }
+
+        .content-section h2 {
+            font-size: 1.3rem;
+            color: var(--text-color, #555);
+            margin-bottom: 0.8rem;
+            padding-bottom: 0.3rem;
+            border-bottom: 1px solid var(--border-color, #eee);
+        }
+
+        .page-list {
+            list-style: none;
+        }
+
+        .page-item {
+            padding: 0.6rem 0.8rem;
+            margin-bottom: 0.3rem;
+            border-radius: 6px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+            transition: background 0.2s;
+        }
+
+        .page-item:hover {
+            background: var(--card-bg, #f5f5f5);
+        }
+
+        .page-item a {
+            color: var(--link-color, #4a90d9);
+            text-decoration: none;
+            font-weight: 500;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .page-item a:hover {
+            text-decoration: underline;
+        }
+
+        .page-date {
+            font-size: 0.85rem;
+            color: var(--muted, #999);
+        }
+
+        .page-tags {
+            display: flex;
+            gap: 0.3rem;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            display: inline-block;
+            background: var(--tag-bg, #e8f0fe);
+            color: var(--tag-color, #4a90d9);
+            padding: 0.1rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .site-footer {
+            margin-top: 3rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color, #eee);
+            font-size: 0.85rem;
+            color: var(--muted, #999);
+            text-align: center;
+        }
+
+        .no-results {
+            text-align: center;
+            color: var(--muted, #999);
+            padding: 2rem;
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 1rem 0.5rem; }
+            header { flex-direction: column; gap: 0.5rem; text-align: center; }
+            .page-item { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>{{SITE_NAME}}</h1>
+        <div class="header-controls">
+            <button class="theme-toggle" id="themeToggle" title="Toggle dark/light mode">&#9790;</button>
+        </div>
+    </header>
+
+    <input type="text" class="search-box" id="searchBox" placeholder="Search by title or tags...">
+
+    <main id="contentArea">
+{{SECTIONS}}
+    </main>
+
+    <div class="no-results" id="noResults">No matching pages found.</div>
+
+    <footer class="site-footer">
+        {{PAGE_COUNT}} pages &middot; Generated {{GENERATED_DATE}} &middot; Powered by NoteFlow
+    </footer>
+
+    <script src="themes/switcher.js"></script>
+    <script>
+        // Client-side search: filter on title + tags
+        (function() {
+            const searchBox = document.getElementById('searchBox');
+            const contentArea = document.getElementById('contentArea');
+            const noResults = document.getElementById('noResults');
+
+            searchBox.addEventListener('input', function() {
+                const query = this.value.toLowerCase().trim();
+                const items = contentArea.querySelectorAll('.page-item');
+                const sections = contentArea.querySelectorAll('.content-section');
+                let totalVisible = 0;
+
+                items.forEach(function(item) {
+                    const title = item.getAttribute('data-title') || '';
+                    const tags = item.getAttribute('data-tags') || '';
+                    const match = !query || title.includes(query) || tags.includes(query);
+                    item.style.display = match ? '' : 'none';
+                    if (match) totalVisible++;
+                });
+
+                // Hide empty sections
+                sections.forEach(function(section) {
+                    const visibleItems = section.querySelectorAll('.page-item[style=""], .page-item:not([style])');
+                    const hasVisible = Array.from(section.querySelectorAll('.page-item')).some(
+                        item => item.style.display !== 'none'
+                    );
+                    section.style.display = hasVisible ? '' : 'none';
+                });
+
+                noResults.style.display = totalVisible === 0 && query ? 'block' : 'none';
+            });
+        })();
+    </script>
+</body>
+</html>
